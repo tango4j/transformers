@@ -35,39 +35,49 @@ from transformers.utils.hub import cached_file
 
 
 NEMO_TO_HF_WEIGHT_MAPPING = {
-    # FastConformer Encoder (encoder) mappings
-    r"encoder\.pre_encode\.conv\.": r"encoder.subsampling.layers.",
-    r"encoder\.pre_encode\.out\.": r"encoder.subsampling.linear.",
-    r"encoder\.pos_enc\.": r"encoder.encode_positions.",
-    r"encoder\.layers\.(\d+)\.conv\.batch_norm\.": r"encoder.layers.\1.conv.norm.",
+    # FastConformer Encoder (encoder) mappings - handle layer indices explicitly
+    # Subsampling layers (pre_encode in NeMo)
+    r"encoder\.pre_encode\.conv\.": r"fc_encoder.subsampling.layers.",
+    r"encoder\.pre_encode\.out\.": r"fc_encoder.subsampling.linear.",
+    r"encoder\.pos_enc\.": r"fc_encoder.encode_positions.",
     
-    # Attention projection mappings (shared between FastConformer encoder)
-    r"\.linear_([kv])\.": r".\1_proj.",
-    r"\.linear_out\.": r".o_proj.",
-    r"\.linear_q\.": r".q_proj.",
-    r"\.pos_bias_([uv])": r".bias_\1",
-    r"\.linear_pos\.": r".relative_k_proj.",
-    
-    # Transformer Encoder (transformer_encoder) mappings - NeMo to BERT-style HF
-    # Layer normalization: layer_norm_1 (pre-attention) and layer_norm_2 (pre-FFN)
-    r"transformer_encoder\.layers\.(\d+)\.layer_norm_1\.": r"transformer.layer.\1.attention.output.LayerNorm.",
-    r"transformer_encoder\.layers\.(\d+)\.layer_norm_2\.": r"transformer.layer.\1.output.LayerNorm.",
-    
-    # Attention sublayer: query_net, key_net, value_net, out_projection
-    r"transformer_encoder\.layers\.(\d+)\.first_sub_layer\.query_net\.": r"transformer.layer.\1.attention.self.query.",
-    r"transformer_encoder\.layers\.(\d+)\.first_sub_layer\.key_net\.": r"transformer.layer.\1.attention.self.key.",
-    r"transformer_encoder\.layers\.(\d+)\.first_sub_layer\.value_net\.": r"transformer.layer.\1.attention.self.value.",
-    r"transformer_encoder\.layers\.(\d+)\.first_sub_layer\.out_projection\.": r"transformer.layer.\1.attention.output.dense.",
-    
-    # FFN sublayer: dense_in (intermediate) and dense_out (output)
-    r"transformer_encoder\.layers\.(\d+)\.second_sub_layer\.dense_in\.": r"transformer.layer.\1.intermediate.dense.",
-    r"transformer_encoder\.layers\.(\d+)\.second_sub_layer\.dense_out\.": r"transformer.layer.\1.output.dense.",
-    
-    # Sortformer-specific modules
-    r"sortformer_modules\.encoder_proj\.": r"sortformer_modules.encoder_proj.",  # FC encoder to TF encoder projection
-    r"sortformer_modules\.hidden_to_spks\.": r"sortformer_modules.hidden_to_spks.",  # Hidden to speaker embedding
-    r"sortformer_modules\.first_hidden_to_hidden\.": r"sortformer_modules.first_hidden_to_hidden.",
-    r"sortformer_modules\.single_hidden_to_spks\.": r"sortformer_modules.single_hidden_to_spks.",
+    # FastConformer layers - explicit mappings matching actual NeMo keys
+    r"encoder\.layers\.(\d+)\.norm_feed_forward1\.": r"fc_encoder.layers.\1.norm_feed_forward1.",
+    r"encoder\.layers\.(\d+)\.feed_forward1\.linear1\.": r"fc_encoder.layers.\1.feed_forward1.linear1.",
+    r"encoder\.layers\.(\d+)\.feed_forward1\.linear2\.": r"fc_encoder.layers.\1.feed_forward1.linear2.",
+    r"encoder\.layers\.(\d+)\.norm_conv\.": r"fc_encoder.layers.\1.norm_conv.",
+    r"encoder\.layers\.(\d+)\.conv\.pointwise_conv1\.": r"fc_encoder.layers.\1.conv.pointwise_conv1.",
+    r"encoder\.layers\.(\d+)\.conv\.depthwise_conv\.": r"fc_encoder.layers.\1.conv.depthwise_conv.",
+    r"encoder\.layers\.(\d+)\.conv\.batch_norm\.": r"fc_encoder.layers.\1.conv.norm.",
+    r"encoder\.layers\.(\d+)\.conv\.pointwise_conv2\.": r"fc_encoder.layers.\1.conv.pointwise_conv2.",
+    r"encoder\.layers\.(\d+)\.norm_self_att\.": r"fc_encoder.layers.\1.norm_self_att.",
+    r"encoder\.layers\.(\d+)\.self_attn\.pos_bias_u": r"fc_encoder.layers.\1.self_attn.bias_u",
+    r"encoder\.layers\.(\d+)\.self_attn\.pos_bias_v": r"fc_encoder.layers.\1.self_attn.bias_v",
+    r"encoder\.layers\.(\d+)\.self_attn\.linear_q\.": r"fc_encoder.layers.\1.self_attn.q_proj.",
+    r"encoder\.layers\.(\d+)\.self_attn\.linear_k\.": r"fc_encoder.layers.\1.self_attn.k_proj.",
+    r"encoder\.layers\.(\d+)\.self_attn\.linear_v\.": r"fc_encoder.layers.\1.self_attn.v_proj.",
+    r"encoder\.layers\.(\d+)\.self_attn\.linear_out\.": r"fc_encoder.layers.\1.self_attn.o_proj.",
+    r"encoder\.layers\.(\d+)\.self_attn\.linear_pos\.": r"fc_encoder.layers.\1.self_attn.relative_k_proj.",
+    r"encoder\.layers\.(\d+)\.norm_feed_forward2\.": r"fc_encoder.layers.\1.norm_feed_forward2.",
+    r"encoder\.layers\.(\d+)\.feed_forward2\.linear1\.": r"fc_encoder.layers.\1.feed_forward2.linear1.",
+    r"encoder\.layers\.(\d+)\.feed_forward2\.linear2\.": r"fc_encoder.layers.\1.feed_forward2.linear2.",
+    r"encoder\.layers\.(\d+)\.norm_out\.": r"fc_encoder.layers.\1.norm_out.",
+    # Transformer Encoder (transformer_encoder) mappings - NeMo to WhisperEncoder-style in HF
+    # Map NeMo transformer encoder submodules to HuggingFace (Whisper-style) encoder names
+    r"transformer_encoder.layers\.(\d+)\.first_sub_layer\.query_net\.(weight|bias)": r"tf_encoder.layers.\1.self_attn.q_proj.\2",
+    # r"transformer_encoder.layers\.(\d+)\.first_sub_layer\.key_net\.(weight|bias)": r"tf_encoder.layers.\1.self_attn.k_proj.\2",
+    r"transformer_encoder.layers\.(\d+)\.first_sub_layer\.key_net\.weight": r"tf_encoder.layers.\1.self_attn.k_proj.weight",
+    r"transformer_encoder.layers\.(\d+)\.first_sub_layer\.value_net\.(weight|bias)": r"tf_encoder.layers.\1.self_attn.v_proj.\2",
+    r"transformer_encoder.layers\.(\d+)\.first_sub_layer\.out_projection\.(weight|bias)": r"tf_encoder.layers.\1.self_attn.out_proj.\2",
+    r"transformer_encoder.layers\.(\d+)\.layer_norm_1\.(weight|bias)": r"tf_encoder.layers.\1.self_attn_layer_norm.\2",
+    r"transformer_encoder.layers\.(\d+)\.layer_norm_2\.(weight|bias)": r"tf_encoder.layers.\1.final_layer_norm.\2",
+    r"transformer_encoder.layers\.(\d+)\.second_sub_layer\.dense_in\.(weight|bias)": r"tf_encoder.layers.\1.fc1.\2",
+    r"transformer_encoder.layers\.(\d+)\.second_sub_layer\.dense_out\.(weight|bias)": r"tf_encoder.layers.\1.fc2.\2",
+    # Sortformer-specific modules - Explicit weight/bias mapping for sortformer modules
+    r"sortformer_modules\.hidden_to_spks\.(weight|bias)$": r"sortformer_modules.hidden_to_spks.\1",
+    r"sortformer_modules\.first_hidden_to_hidden\.(weight|bias)$": r"sortformer_modules.first_hidden_to_hidden.\1",
+    r"sortformer_modules\.single_hidden_to_spks\.(weight|bias)$": r"sortformer_modules.single_hidden_to_spks.\1",
+    r"sortformer_modules\.encoder_proj\.(weight|bias)$": r"sortformer_modules.encoder_proj.\1",
     
     # Output/diarization head (if exists in future)
     r"diar_head\.": r"diarization_head.",
@@ -75,15 +85,25 @@ NEMO_TO_HF_WEIGHT_MAPPING = {
 
 # Keys to skip during conversion (not applicable to Sortformer)
 NEMO_KEYS_TO_SKIP = [
+    r"transformer_encoder.layers\.(\d+)\.first_sub_layer\.key_net\.bias",
     r"decoder\.",  # No decoder in Sortformer
     r"ctc_head\.",  # No CTC head in diarization model
     r"featurizer\.",  # Handled separately in feature extractor
 ]
 
-
+from copy import deepcopy
 def convert_key(key, mapping):
     for pattern, replacement in mapping.items():
-        key = re.sub(pattern, replacement, key)
+        try:
+            org_key = deepcopy(key)
+            key = re.sub(pattern, replacement, key)
+        except:
+            # print(f"Error converting key: {key} with pattern: {pattern} and replacement: {replacement}")
+            raise ValueError(f"Error converting key: {key} with pattern: {pattern} and replacement: {replacement}")
+    if key in ["tf_encoder.layer_norm.weight", "tf_encoder.layer_norm.bias"]:
+        print(f"original key: {org_key}")
+        print(f"converted key: {key}")
+        import ipdb; ipdb.set_trace()
     return key
 
 
@@ -252,13 +272,13 @@ def write_model(nemo_config, model_files, output_dir, push_to_repo_id=None):
         "dropout_att": "attention_dropout",
         "xscaling": "scale_input",
     }
-    converted_encoder_config = {}
+    converted_fc_encoder_config = {}
 
     for key, value in cfg["encoder"].items():
         if key in encoder_keys_to_ignore:
             continue
         if key in encoder_config_keys_mapping:
-            converted_encoder_config[encoder_config_keys_mapping[key]] = value
+            converted_fc_encoder_config[encoder_config_keys_mapping[key]] = value
         else:
             # ignore keys we don't explicitly support in HF FC config
             continue
@@ -286,19 +306,19 @@ def write_model(nemo_config, model_files, output_dir, push_to_repo_id=None):
         "initializer_range": "initializer_range",
         "activation": "activation_function",
     }
-    converted_tf_config = {}
+    converted_tf_encoder_config = {}
     if "transformer_encoder" in cfg:
         for key, value in cfg["transformer_encoder"].items():
             if key in tf_keys_to_ignore:
                 continue
             if key in tf_config_keys_mapping:
-                converted_tf_config[tf_config_keys_mapping[key]] = value
+                converted_tf_encoder_config[tf_config_keys_mapping[key]] = value
             else:
                 # silently ignore unknowns
                 continue
     else:
         # fall back to defaults
-        converted_tf_config = SortformerTFEncoderConfig().to_dict()
+        converted_tf_encoder_config = SortformerTFEncoderConfig().to_dict()
 
     # NeMo sortformer_modules -> SortformerModulesConfig
     modules_keys_mapping = {
@@ -347,14 +367,28 @@ def write_model(nemo_config, model_files, output_dir, push_to_repo_id=None):
             continue
         converted_key = convert_key(key, NEMO_TO_HF_WEIGHT_MAPPING)
         converted_state_dict[converted_key] = value
+    ### print all the keys starting with "encoder." in converted_state_dict
+    # print("--- All the keys NOT converted ---")
+    # for key in converted_state_dict.keys():
+    #     if key.startswith("encoder."):
+    #         print(key)
 
+    # import ipdb; ipdb.set_trace()
+
+    # Add missing positional embeddings for tf_encoder (not used in Sortformer, just placeholder)
+    # WhisperEncoder expects embed_positions with shape [max_source_positions, d_model]
+    tf_d_model = converted_tf_encoder_config.get("d_model", 192)
+    max_source_positions = converted_tf_encoder_config.get("max_source_positions", 1500)
+    print(f"Adding placeholder tf_encoder.embed_positions.weight with shape [{max_source_positions}, {tf_d_model}]")
+    converted_state_dict["tf_encoder.embed_positions.weight"] = torch.zeros(max_source_positions, tf_d_model)
+    
     # Create Sortformer config
     model_config = SortformerOfflineConfig(
         num_speakers=cfg.get("max_num_of_spks", 4),
         pil_weight=cfg.get("pil_weight", 0.5),
         ats_weight=cfg.get("ats_weight", 0.5),
-        fc_encoder_config=converted_encoder_config,
-        tf_encoder_config=converted_tf_config,
+        fc_encoder_config=converted_fc_encoder_config,
+        tf_encoder_config=converted_tf_encoder_config,
         modules_config=converted_modules_config,
     )
     
@@ -362,8 +396,9 @@ def write_model(nemo_config, model_files, output_dir, push_to_repo_id=None):
     model_config.save_pretrained(output_dir)
     
     print("Loading the checkpoint in a Offline Sortformer model.")
-    with torch.device("meta"):
+    with torch.device("cuda"):
         model = SortformerOffline(model_config)
+
     model.load_state_dict(converted_state_dict, strict=True, assign=True)
     print("Checkpoint loaded successfully.")
     del model.config._name_or_path
@@ -374,7 +409,6 @@ def write_model(nemo_config, model_files, output_dir, push_to_repo_id=None):
     if push_to_repo_id:
         model.push_to_hub(push_to_repo_id)
 
-    del converted_state_dict, model
 
     # Safety check: reload the converted model
     gc.collect()
@@ -382,7 +416,8 @@ def write_model(nemo_config, model_files, output_dir, push_to_repo_id=None):
     SortformerOffline.from_pretrained(output_dir, dtype=torch.bfloat16, device_map="auto")
     print("Model reloaded successfully.")
 
-    del converted_state_dict
+    del converted_state_dict, model
+    # del converted_state_dict
 
 
 def main(

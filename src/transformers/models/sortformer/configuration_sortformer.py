@@ -93,10 +93,10 @@ class SortformerFCEncoderConfig(PreTrainedConfig):
 
     def __init__(
         self,
-        hidden_size=1024,
-        num_hidden_layers=24,
+        hidden_size=512,
+        num_hidden_layers=18,
         num_attention_heads=8,
-        intermediate_size=4096,
+        intermediate_size=2048,
         hidden_act="silu",
         attention_bias=True,
         conv_kernel_size=9,
@@ -176,6 +176,16 @@ class SortformerTFEncoderConfig(PreTrainedConfig):
             Epsilon used by layer normalization layers.
         initializer_range (`float`, *optional*, defaults to 0.02):
             Stddev for weight initialization.
+        init_std (`float`, *optional*, defaults to 0.02):
+            Standard deviation for weight initialization. Alias for initializer_range for Whisper compatibility.
+        num_mel_bins (`int`, *optional*, defaults to 80):
+            Number of mel features. Not used for Sortformer but kept for compatibility with Whisper encoder.
+        scale_embedding (`bool`, *optional*, defaults to `False`):
+            Scale embeddings by sqrt(d_model). Not used for Sortformer but kept for compatibility with Whisper encoder.
+        pad_token_id (`int`, *optional*, defaults to 0):
+            Padding token id. Not used for Sortformer but kept for compatibility with Whisper encoder.
+        max_source_positions (`int`, *optional*, defaults to 1500):
+            Maximum sequence length. Not used for Sortformer but kept for compatibility with Whisper encoder.
 
     Note:
         We intentionally do not include Whisper's convolutional mel front-end or positional embeddings here,
@@ -197,6 +207,11 @@ class SortformerTFEncoderConfig(PreTrainedConfig):
         encoder_layerdrop=0.0,
         layer_norm_eps=1e-5,
         initializer_range=0.02,
+        init_std=0.02,
+        num_mel_bins=80,
+        scale_embedding=False,
+        pad_token_id=0,
+        max_source_positions=1500,
         **kwargs,
     ):
         super().__init__(**kwargs)
@@ -211,6 +226,11 @@ class SortformerTFEncoderConfig(PreTrainedConfig):
         self.encoder_layerdrop = encoder_layerdrop
         self.layer_norm_eps = layer_norm_eps
         self.initializer_range = initializer_range
+        self.init_std = init_std
+        self.num_mel_bins = num_mel_bins
+        self.scale_embedding = scale_embedding
+        self.pad_token_id = pad_token_id
+        self.max_source_positions = max_source_positions
 
 class SortformerModulesConfig(PreTrainedConfig):
     r"""
@@ -381,7 +401,7 @@ class SortformerOfflineConfig(PreTrainedConfig):
     and pre-trained models at [nvidia/diar_sortformer_4spk-v1](https://huggingface.co/nvidia/diar_sortformer_4spk-v1).
     """
 
-    model_type = "sortformer_offline"
+    model_type = "sortformer"
     sub_configs = {
         "fc_encoder_config": SortformerFCEncoderConfig,
         "tf_encoder_config": SortformerTFEncoderConfig,

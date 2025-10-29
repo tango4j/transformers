@@ -944,6 +944,8 @@
         title: MusicGen Melody
       - local: model_doc/parakeet
         title: Parakeet
+      - local: model_doc/sortformer
+        title: Sortformer
       - local: model_doc/pop2piano
         title: Pop2Piano
       - local: model_doc/seamless_m4t

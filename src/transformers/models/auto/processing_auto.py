@@ -127,6 +127,7 @@ PROCESSOR_MAPPING_NAMES = OrderedDict(
         ("sam", "SamProcessor"),
         ("sam2", "Sam2Processor"),
         ("sam_hq", "SamHQProcessor"),
+        ("sortformer", "SortformerProcessor"),
         ("seamless_m4t", "SeamlessM4TProcessor"),
         ("sew", "Wav2Vec2Processor"),
         ("sew-d", "Wav2Vec2Processor"),

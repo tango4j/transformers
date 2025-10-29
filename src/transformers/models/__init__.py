@@ -319,6 +319,7 @@ if TYPE_CHECKING:
     from .siglip import *
     from .siglip2 import *
     from .smolvlm import *
+    from .sortformer import *
     from .speech_encoder_decoder import *
     from .speech_to_text import *
     from .speecht5 import *
